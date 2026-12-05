@@ -185,8 +185,8 @@ export const MESSAGES = {
   },
   "error.DATAFORSEO_AUTH_FAILED.default": {
     "zh-CN":
-      "DataForSEO 拒绝了当前凭据。请确认 DATAFORSEO_API_KEY 为 login:password 的 Base64 编码且账户已开通 API；若使用 TREG_API_TOKEN，请在 treg.to 检查令牌与余额。",
-    en: "DataForSEO rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password, and that the DataForSEO account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",
+      "当前为免费模式，尚未配置 DataForSEO 密钥（或凭据无效）。域名概览、外链分析、排名追踪和本地 SEO 需配置 DATAFORSEO_API_KEY 或 TREG_API_TOKEN；仪表盘、GSC、GA4、关键词研究与站点审计均可继续免费使用。",
+    en: "DataForSEO is not configured or rejected the credentials. Configure DATAFORSEO_API_KEY (base64 of login:password) or TREG_API_TOKEN to unlock domain overview, backlinks, rank tracking, and local SEO.",
   },
   "error.RATE_LIMITED": {
     "zh-CN": "请求过于频繁，请稍候再试。",

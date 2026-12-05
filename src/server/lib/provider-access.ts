@@ -9,11 +9,7 @@ import { AppError } from "@/server/lib/errors";
 import { createTregDataforseoFetch } from "@/server/lib/dataforseo/treg";
 import { gatewayCallFor } from "@/server/lib/gateway-attribution";
 import { DATAFORSEO_NOT_SET_UP_MESSAGE } from "@/shared/gateway-setup-messages";
-import {
-  getOptionalEnvValue,
-  getRequiredEnvValue,
-  getWorkersEnv,
-} from "@/server/lib/runtime-env";
+import { getOptionalEnvValue, getWorkersEnv } from "@/server/lib/runtime-env";
 
 // How OpenSEO reaches the APIs it calls with a key (DataForSEO, Context.dev).
 // Without a DataForSEO key, OpenSEO reaches DataForSEO through treg
@@ -106,14 +102,16 @@ export async function getDataforseoFetch(): Promise<typeof fetch> {
     }
     return providerFetch;
   }
-  if (!(await getOptionalEnvValue("DATAFORSEO_API_KEY"))) {
+  const apiKey = await getOptionalEnvValue("DATAFORSEO_API_KEY");
+  if (!apiKey) {
     // No DataForSEO account of its own: buy the calls through treg instead.
     const tregKey = await getOptionalEnvValue("TREG_API_TOKEN");
     if (tregKey) {
       return createTregDataforseoFetch(withHeader("X-Treg-Token", tregKey));
     }
+    // 免费自托管模式未配置付费 DataForSEO 密钥时抛出标准错误码，便于前端展示友好提示。
+    throw new AppError("DATAFORSEO_AUTH_FAILED", DATAFORSEO_NOT_SET_UP_MESSAGE);
   }
-  const apiKey = await getRequiredEnvValue("DATAFORSEO_API_KEY");
   return withHeader("Authorization", `Basic ${apiKey}`);
 }
 

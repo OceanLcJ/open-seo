@@ -54,6 +54,13 @@ describe("provider access with the deployment's own keys", () => {
     expect(await getContextFetch()).toBeNull();
     expect(await hasProviderAccess("context")).toBe(false);
   });
+
+  it("throws DATAFORSEO_AUTH_FAILED when neither DataForSEO nor treg key is set", async () => {
+    workerEnv.AUTH_MODE = "local_noauth";
+    await expect(getDataforseoFetch()).rejects.toMatchObject({
+      code: "DATAFORSEO_AUTH_FAILED",
+    });
+  });
 });
 
 describe("provider access behind an Every App gateway", () => {
