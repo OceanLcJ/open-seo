@@ -15,6 +15,10 @@ import { getSeoApiKeyStatus } from "@/serverFunctions/config";
 import { getLastProjectId } from "@/client/lib/active-project";
 import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import {
+  isEveryAppClientAuthMode,
+  isHostedClientAuthMode,
+} from "@/lib/auth-mode";
+import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
@@ -66,7 +70,11 @@ export function AuthenticatedAppLayout({
     sidebarProjectId === null && projectsQuery.isPending;
   // The setup guide is where the modal and banners send the user, so it shows
   // neither: a banner there would link to the page the user is already on.
+  // 本地与独立自托管模式下支持免 DataForSEO 的免费数据源（Google Ads / PageSpeed），不再全局强弹未配置警告
+  const requiresGlobalDataforseoNotice =
+    isHostedClientAuthMode() || isEveryAppClientAuthMode();
   const shouldCheckSeoApiKeyStatus =
+    requiresGlobalDataforseoNotice &&
     location.pathname !== BILLING_ROUTE &&
     location.pathname !== dataforseoHelpLinkOptions.to;
   const seoApiKeyStatusQuery = useQuery({

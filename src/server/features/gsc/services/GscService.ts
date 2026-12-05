@@ -14,6 +14,10 @@ import {
   type UrlInspectionResult,
 } from "@/server/lib/gscClient";
 import {
+  hasGscServiceAccount,
+  SERVICE_ACCOUNT_GSC_ID,
+} from "@/server/lib/gscServiceAccount";
+import {
   GscApiError,
   GscNotConnectedError,
   GscTokenError,
@@ -61,6 +65,9 @@ async function getConnection(projectId: string): Promise<GscConnection | null> {
 /** Whether this user has linked a google-search-console grant (regardless of
  *  whether they've picked a property yet). Drives the connect-vs-pick UI. */
 async function userHasGrant(userId: string): Promise<boolean> {
+  if (await hasGscServiceAccount()) {
+    return true;
+  }
   if ((await getGoogleAccessMode()) === "gateway") {
     return (await getGatewayGoogleStatus()).connected;
   }
@@ -93,7 +100,7 @@ async function listGrantsForUser(userId: string) {
         ]
       : [];
   }
-  return db
+  const oauthGrants = await db
     .select({ id: account.id, accountId: account.accountId })
     .from(account)
     .where(
@@ -102,6 +109,13 @@ async function listGrantsForUser(userId: string) {
         eq(account.providerId, GSC_OAUTH_PROVIDER_ID),
       ),
     );
+  if (await hasGscServiceAccount()) {
+    return [
+      { id: SERVICE_ACCOUNT_GSC_ID, accountId: SERVICE_ACCOUNT_GSC_ID },
+      ...oauthGrants,
+    ];
+  }
+  return oauthGrants;
 }
 
 /** Expected ways a stored grant fails to reach Search Console: no token could be

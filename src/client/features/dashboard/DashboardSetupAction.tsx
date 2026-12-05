@@ -14,6 +14,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
@@ -39,6 +40,7 @@ export function DashboardSetupAction({
   onComplete: () => void;
 }) {
   const queryClient = useQueryClient();
+  useLocale();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const org = useQuery(organizationContextQueryOptions());
@@ -104,7 +106,7 @@ export function DashboardSetupAction({
   if (step === "mcp")
     return (
       <div className="o-dash-action">
-        <p>{AGENT_SETUP_DESCRIPTION}</p>
+        <p>{translateSourceCopy(AGENT_SETUP_DESCRIPTION)}</p>
         <div className="o-dash-action-row">
           <CopyButton
             variant="primary"
@@ -351,7 +353,11 @@ function StepInputForm({
         }}
       >
         {(field) => {
-          const error = field.state.meta.errors.join(", ");
+          const error = field.state.meta.errors
+            .map((msg) =>
+              typeof msg === "string" ? translateSourceCopy(msg) : String(msg),
+            )
+            .join(", ");
           return (
             <div className="o-dash-form">
               <label htmlFor={id} className="o-dash-label">

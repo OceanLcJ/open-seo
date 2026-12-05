@@ -3,6 +3,7 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@/client/components/ui/toggle-group";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 
 interface SegmentedToggleItem<T extends string> {
   value: T;
@@ -24,6 +25,7 @@ export function SegmentedToggle<T extends string>({
   showLabels?: boolean;
   disabled?: boolean;
 }) {
+  useLocale();
   return (
     <ToggleGroup
       size="sm"
@@ -39,24 +41,27 @@ export function SegmentedToggle<T extends string>({
       // radius keeps the pressed pill concentric with the track.
       className="rounded-lg border border-border bg-muted p-0.5 data-[size=sm]:rounded-lg"
     >
-      {items.map((item) => (
-        <ToggleGroupItem
-          key={item.value}
-          value={item.value}
-          aria-label={showLabels ? undefined : item.label}
-          title={item.label}
-          className="h-[22px] text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
-        >
-          {item.icon}
-          {showLabels && (
-            // Trim the line box to cap height so the text centers optically
-            // with the icon instead of riding high on the font's ascender.
-            <span className="[text-box:trim-both_cap_alphabetic]">
-              {item.label}
-            </span>
-          )}
-        </ToggleGroupItem>
-      ))}
+      {items.map((item) => {
+        const displayLabel = translateSourceCopy(item.label);
+        return (
+          <ToggleGroupItem
+            key={item.value}
+            value={item.value}
+            aria-label={showLabels ? undefined : displayLabel}
+            title={displayLabel}
+            className="h-[22px] text-muted-foreground aria-pressed:bg-primary/15 aria-pressed:text-primary"
+          >
+            {item.icon}
+            {showLabels && (
+              // Trim the line box to cap height so the text centers optically
+              // with the icon instead of riding high on the font's ascender.
+              <span className="[text-box:trim-both_cap_alphabetic]">
+                {displayLabel}
+              </span>
+            )}
+          </ToggleGroupItem>
+        );
+      })}
     </ToggleGroup>
   );
 }

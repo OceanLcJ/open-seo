@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cssVars, fmtInt } from "@/client/components/optic";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 
 type Series = {
   key: string;
@@ -45,6 +46,7 @@ export function TrendLines({
   label: string;
 }) {
   const [active, setActive] = useState(-1);
+  useLocale();
   const [tipAt, setTipAt] = useState<{ x: number; y: number } | null>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const count = data.length;
@@ -184,7 +186,7 @@ export function TrendLines({
                         className="o-dot"
                         style={cssVars({ "--c": s.color })}
                       />
-                      <span>{s.label}</span>
+                      <span>{translateSourceCopy(s.label)}</span>
                       <b>{(s.format ?? fmtInt)(value(point, s.key))}</b>
                     </span>
                   ))}
@@ -200,12 +202,13 @@ export function TrendLines({
 
 /** The legend over a chart: a dot per series, in the series' colour. */
 export function Legend({ series }: { series: Series[] }) {
+  useLocale();
   return (
     <span className="o-dash-legend">
       {series.map((s) => (
         <span key={s.key}>
           <i className="o-dot" style={cssVars({ "--c": s.color })} />
-          {s.label}
+          {translateSourceCopy(s.label)}
         </span>
       ))}
     </span>

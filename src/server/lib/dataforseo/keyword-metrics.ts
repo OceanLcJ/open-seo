@@ -6,6 +6,7 @@ import {
 import type { KeywordOverviewItem } from "@/server/lib/dataforseo/labs";
 import type { CreditFeature } from "@/shared/billing-credit-features";
 import { getKeywordDataProvider } from "@/shared/keyword-locations";
+import { shouldUseDirectGoogleAds } from "@/server/lib/googleAdsDirect";
 import type { MonthlySearch } from "@/types/keywords";
 
 type DataforseoClient = ReturnType<typeof createDataforseoClient>;
@@ -130,8 +131,9 @@ export async function fetchKeywordMetricsForList(
     locationName?: string;
   },
 ): Promise<KeywordMetricRow[]> {
+  const directAds = !params.locationName && (await shouldUseDirectGoogleAds());
   const useGoogleAds =
-    getKeywordDataProvider(params.locationCode) === "google_ads";
+    directAds || getKeywordDataProvider(params.locationCode) === "google_ads";
   const rows: KeywordMetricRow[] = [];
 
   for (let i = 0; i < params.keywords.length; i += KEYWORD_METRICS_BATCH_SIZE) {

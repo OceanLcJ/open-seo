@@ -15,11 +15,12 @@ import {
 } from "@phosphor-icons/react";
 import { linkOptions } from "@tanstack/react-router";
 import { GoogleGlyphMuted } from "@/client/features/gsc/GoogleGlyph";
+import { t, type MessageId } from "@/client/i18n/locale";
 
 const projectNavItems = [
   {
     to: "/p/$projectId" as const,
-    label: "Dashboard",
+    labelId: "nav.item.dashboard" as MessageId,
     icon: SquaresFourIcon,
     // Without exact matching, the index path is a prefix of every project
     // route and the Dashboard item would render active everywhere.
@@ -27,91 +28,97 @@ const projectNavItems = [
   },
   {
     to: "/p/$projectId/keywords" as const,
-    label: "Keyword Research",
+    labelId: "nav.item.keywordResearch" as MessageId,
     icon: MagnifyingGlassIcon,
   },
   {
     to: "/p/$projectId/saved" as const,
-    label: "Saved Keywords",
+    labelId: "nav.item.savedKeywords" as MessageId,
     icon: BookmarkSimpleIcon,
   },
   {
     to: "/p/$projectId/rank-tracking" as const,
-    label: "Rank Tracking",
+    labelId: "nav.item.rankTracking" as MessageId,
     icon: TrendUpIcon,
   },
   {
     to: "/p/$projectId/local-seo" as const,
-    label: "Local SEO",
+    labelId: "nav.item.localSeo" as MessageId,
     icon: MapPinIcon,
   },
   {
     to: "/p/$projectId/search-performance" as const,
-    label: "GSC Insights",
+    labelId: "nav.item.gscInsights" as MessageId,
     icon: GoogleGlyphMuted,
   },
   {
     to: "/p/$projectId/domain" as const,
-    label: "Domain Overview",
+    labelId: "nav.item.domainOverview" as MessageId,
     icon: GlobeIcon,
   },
   {
     to: "/p/$projectId/backlinks" as const,
-    label: "Backlinks",
+    labelId: "nav.item.backlinks" as MessageId,
     icon: LinkIcon,
   },
   {
     to: "/p/$projectId/audit" as const,
-    label: "Site Audit",
+    labelId: "nav.item.siteAudit" as MessageId,
     icon: ClipboardTextIcon,
   },
   {
     to: "/p/$projectId/ai-visibility" as const,
-    label: "Prompt Tracking",
+    labelId: "nav.item.promptTracking" as MessageId,
     icon: ChartLineIcon,
     activeOptions: { exact: true, includeSearch: false },
   },
   {
     to: "/p/$projectId/ai-visibility/research" as const,
-    label: "Prompt Research",
+    labelId: "nav.item.promptResearch" as MessageId,
     icon: MagnifyingGlassIcon,
   },
   {
     to: "/p/$projectId/prompt-explorer" as const,
-    label: "Prompt Explorer",
+    labelId: "nav.item.promptExplorer" as MessageId,
     icon: ChatCenteredIcon,
   },
   {
     to: "/p/$projectId/reports" as const,
-    label: "Reports",
+    labelId: "nav.item.reports" as MessageId,
     icon: FileTextIcon,
   },
   {
     to: "/p/$projectId/context" as const,
-    label: "Context",
+    labelId: "nav.item.context" as MessageId,
     icon: BrainIcon,
   },
 ] as const;
 
 // Project-independent. Rendered inside the project "AI Tools" group when a project
 // is selected, and on its own (connectNavGroup) when none is.
-const aiNavItem = linkOptions({
-  to: "/ai" as const,
-  label: "Agent setup",
-  icon: TerminalWindowIcon,
-});
+function getAiNavItem() {
+  return linkOptions({
+    to: "/ai" as const,
+    label: t("nav.item.agentSetup"),
+    icon: TerminalWindowIcon,
+  });
+}
 
 // Shown only when no project is selected; with a project, Agent setup lives in
 // the "AI Tools" group below.
-export const connectNavGroup = {
-  label: "AI Tools",
-  items: [aiNavItem],
-};
+export function getConnectNavGroup() {
+  return {
+    id: "ai-tools",
+    label: t("nav.group.aiTools"),
+    items: [getAiNavItem()],
+  };
+}
 
 function getProjectNavItems(projectId: string) {
   return linkOptions(
-    projectNavItems.map((item) => ({
+    projectNavItems.map(({ labelId, ...item }) => ({
       ...item,
+      label: t(labelId),
       params: { projectId },
       search: {},
     })),
@@ -127,11 +134,13 @@ export function getProjectNavGroups(projectId: string) {
 
   return [
     {
-      label: "Overview",
+      id: "overview",
+      label: t("nav.group.overview"),
       items: [byPath("/p/$projectId")],
     },
     {
-      label: "Research",
+      id: "research",
+      label: t("nav.group.research"),
       items: [
         byPath("/p/$projectId/keywords"),
         byPath("/p/$projectId/domain"),
@@ -139,7 +148,8 @@ export function getProjectNavGroups(projectId: string) {
       ],
     },
     {
-      label: "AI Visibility",
+      id: "ai-visibility",
+      label: t("nav.group.aiVisibility"),
       items: [
         byPath("/p/$projectId/ai-visibility/research"),
         byPath("/p/$projectId/prompt-explorer"),
@@ -147,7 +157,8 @@ export function getProjectNavGroups(projectId: string) {
       ],
     },
     {
-      label: "My Site",
+      id: "my-site",
+      label: t("nav.group.mySite"),
       items: [
         byPath("/p/$projectId/search-performance"),
         byPath("/p/$projectId/rank-tracking"),
@@ -157,11 +168,12 @@ export function getProjectNavGroups(projectId: string) {
       ],
     },
     {
-      label: "AI Tools",
+      id: "ai-tools",
+      label: t("nav.group.aiTools"),
       items: [
         byPath("/p/$projectId/reports"),
         byPath("/p/$projectId/context"),
-        aiNavItem,
+        getAiNavItem(),
       ],
     },
   ];

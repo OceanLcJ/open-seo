@@ -4,6 +4,10 @@ import { account } from "@/db/schema";
 import { AppError } from "@/server/lib/errors";
 import { createGa4AdminClient } from "@/server/lib/ga4Client";
 import { Ga4AdminApiError, Ga4TokenError } from "@/server/lib/ga4Errors";
+import {
+  hasGscServiceAccount,
+  SERVICE_ACCOUNT_GSC_ID,
+} from "@/server/lib/gscServiceAccount";
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import {
@@ -31,7 +35,7 @@ async function listGrantsForUser(userId: string) {
         ]
       : [];
   }
-  return db
+  const oauthGrants = await db
     .select({ id: account.id, accountId: account.accountId })
     .from(account)
     .where(
@@ -40,6 +44,13 @@ async function listGrantsForUser(userId: string) {
         eq(account.providerId, GA4_OAUTH_PROVIDER_ID),
       ),
     );
+  if (await hasGscServiceAccount()) {
+    return [
+      { id: SERVICE_ACCOUNT_GSC_ID, accountId: SERVICE_ACCOUNT_GSC_ID },
+      ...oauthGrants,
+    ];
+  }
+  return oauthGrants;
 }
 
 async function userHasGrant(userId: string): Promise<boolean> {

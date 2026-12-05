@@ -1,5 +1,6 @@
 import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 
 type SortableColumn = {
   getIsSorted: () => false | "asc" | "desc";
@@ -22,17 +23,25 @@ export function SortableHeader({
   align?: "left" | "right";
   className?: string;
 }) {
+  useLocale();
+  const displayLabel = translateSourceCopy(label);
+  const displayHelp = helpText ? translateSourceCopy(helpText) : undefined;
+  const displayTitle = title ? translateSourceCopy(title) : undefined;
   const sorted = column.getIsSorted();
   const content = (
     <button
       type="button"
       className={`inline-flex items-center gap-1 font-medium transition-colors hover:text-foreground ${className ?? ""}`}
       onClick={column.getToggleSortingHandler()}
-      title={title}
-      aria-label={`Sort by ${label}`}
+      title={displayTitle}
+      aria-label={`Sort by ${displayLabel}`}
       aria-pressed={!!sorted}
     >
-      {helpText ? <HelpLabel label={label} helpText={helpText} /> : label}
+      {displayHelp ? (
+        <HelpLabel label={displayLabel} helpText={displayHelp} />
+      ) : (
+        displayLabel
+      )}
       {sorted === "asc" ? (
         <ArrowUpIcon className="size-3 shrink-0" />
       ) : sorted === "desc" ? (

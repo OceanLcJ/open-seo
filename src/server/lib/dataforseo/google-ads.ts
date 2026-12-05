@@ -6,6 +6,11 @@ import {
   type DataforseoApiResponse,
   type DataforseoTaskLike,
 } from "@/server/lib/dataforseo/envelope";
+import {
+  fetchDirectAdsKeywordIdeas,
+  fetchDirectAdsSearchVolume,
+  shouldUseDirectGoogleAds,
+} from "@/server/lib/googleAdsDirect";
 
 // Google Ads keyword data for countries DataForSEO Labs doesn't cover (see
 // docs/maintainers/specs/0004-keyword-data-source-routing.md). Flat-priced per request; items
@@ -84,6 +89,14 @@ export async function fetchAdsSearchVolume(input: {
    */
   locationName?: string;
 }): Promise<DataforseoApiResponse<AdsKeywordItem[]>> {
+  // 配置了官方 Google Ads 凭据且为国家/全球维度查询时，优先走 0 成本直连通道
+  if (!input.locationName && (await shouldUseDirectGoogleAds())) {
+    return fetchDirectAdsSearchVolume({
+      keywords: input.keywords,
+      locationCode: input.locationCode,
+      languageCode: input.languageCode,
+    });
+  }
   const locationParams = input.locationName
     ? { location_name: input.locationName }
     : { location_code: input.locationCode };
@@ -110,6 +123,10 @@ export async function fetchAdsKeywordIdeas(input: {
   languageCode: string;
   limit: number;
 }): Promise<DataforseoApiResponse<AdsKeywordIdeaItem[]>> {
+  // 配置了官方 Google Ads 凭据时，优先走 0 成本直连通道获取拓展词
+  if (await shouldUseDirectGoogleAds()) {
+    return fetchDirectAdsKeywordIdeas(input);
+  }
   const response = await dataforseoPost<KeywordsDataTask<AdsKeywordIdeaItem>>(
     "/v3/keywords_data/google_ads/keywords_for_keywords/live",
     [

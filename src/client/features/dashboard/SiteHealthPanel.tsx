@@ -9,6 +9,7 @@ import {
 import { AuditStatus } from "@/shared/audit-status";
 import { AUDIT_ISSUE_TYPES } from "@/shared/audit-issues";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 import { cssVars, fmtInt, Spinner } from "@/client/components/optic";
 import { startAudit } from "@/serverFunctions/audit";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
@@ -55,6 +56,7 @@ export function SiteHealthPanel({
   onRetry: () => void;
 }) {
   const queryClient = useQueryClient();
+  useLocale();
   const scan = useMutation({
     mutationFn: () =>
       startAudit({
@@ -253,18 +255,21 @@ export function SiteHealthPanel({
                 <li key={issue.issueType}>
                   <span
                     className="o-dash-sev"
-                    title={SEVERITY[issue.severity].label}
+                    title={translateSourceCopy(SEVERITY[issue.severity].label)}
                   >
                     <i
                       className="o-dot"
                       style={cssVars({ "--c": SEVERITY[issue.severity].color })}
                     />
                     <span className="o-sr">
-                      {SEVERITY[issue.severity].label}:{" "}
+                      {translateSourceCopy(SEVERITY[issue.severity].label)}
+                      :{" "}
                     </span>
                   </span>
                   <span className="o-dash-kw">
-                    {issueTitles[issue.issueType] ?? issue.issueType}
+                    {translateSourceCopy(
+                      issueTitles[issue.issueType] ?? issue.issueType,
+                    )}
                   </span>
                   <span className="o-tnum o-dash-n">{fmtInt(issue.count)}</span>
                 </li>

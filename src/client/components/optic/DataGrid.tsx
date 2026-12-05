@@ -11,6 +11,7 @@ import {
   CaretRightIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 import { Checkbox } from "./controls";
 import { cssVars } from "./format";
 
@@ -81,6 +82,7 @@ export function DataGrid<T>({
   const anchor = useRef<string | null>(null);
   const [width, setWidth] = useState(1200);
   const [focusIndex, setFocusIndex] = useState(0);
+  useLocale();
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -167,14 +169,21 @@ export function DataGrid<T>({
         ) : null}
         {visible.map((column) => {
           const end = column.align === "end";
+          const headerNode =
+            typeof column.header === "string"
+              ? translateSourceCopy(column.header)
+              : column.header;
+          const helpText = column.help
+            ? translateSourceCopy(column.help)
+            : undefined;
           if (!column.sortable || !onSort) {
             return (
               <span key={column.id} role="columnheader">
                 <span
                   className={cn("o-th o-static", end && "o-num")}
-                  title={column.help}
+                  title={helpText}
                 >
-                  {column.header}
+                  {headerNode}
                 </span>
               </span>
             );
@@ -192,11 +201,11 @@ export function DataGrid<T>({
                       : "descending"
                     : undefined
                 }
-                title={column.help}
+                title={helpText}
                 onClick={() => onSort(column.id)}
               >
                 {end ? <ArrowDownIcon aria-hidden /> : null}
-                {column.header}
+                {headerNode}
                 {end ? null : <ArrowDownIcon aria-hidden />}
               </button>
             </span>

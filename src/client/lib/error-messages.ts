@@ -5,68 +5,92 @@ import {
   isEveryAppClientAuthMode,
   isHostedClientAuthMode,
 } from "@/lib/auth-mode";
+import { getLocale, t } from "@/client/i18n/locale";
+
+function getUnexpectedErrorMessage(): string {
+  return isHostedClientAuthMode()
+    ? t("error.unexpectedHosted")
+    : t("error.unexpectedSelfHost");
+}
 
 /**
  * Copy for an error we did not expect. Hosted users cannot read our logs, so
  * they get support; a self-hoster runs the server and can.
  */
-export const UNEXPECTED_ERROR_MESSAGE = isHostedClientAuthMode()
-  ? "Something went wrong on our end. Please try again, and contact support if it keeps happening."
-  : "Something went wrong. Please try again, or check the server logs for details.";
+export const UNEXPECTED_ERROR_MESSAGE = getUnexpectedErrorMessage();
 
-const STANDARD_MESSAGES: Record<ErrorCode, string> = {
-  UNAUTHENTICATED: "Please sign in and try again.",
-  AUTH_CONFIG_MISSING: isEveryAppClientAuthMode()
-    ? "OpenSEO can't reach your Every App gateway for this right now. An owner or admin can check its setup with pnpm everyapp status."
-    : "OpenSEO auth is not configured. Follow the README setup steps for Cloudflare Access.",
-  PAYMENT_REQUIRED:
-    "An active hosted subscription is required before you can use OpenSEO.",
-  INSUFFICIENT_CREDITS:
-    "You don't have enough credits for this. Upgrade your plan or buy more credits to keep going.",
-  PAYMENT_METHOD_REQUIRED:
-    "We couldn't charge a card on file. Add or update your card in the billing portal, then try again.",
-  PAYMENT_ACTION_REQUIRED:
-    "Your bank needs more time or a confirmation for this charge. Check your balance in a minute; if nothing arrived, buy your first top-up with the Buy credits button, then turn on auto-reload.",
-  AUDIT_RENDERING_UNAVAILABLE: isEveryAppClientAuthMode()
-    ? GATEWAY_RENDERING_NOT_SET_UP_MESSAGE
-    : "JavaScript rendering is not configured on this deployment. Ask your administrator to enable a renderer.",
-  FORBIDDEN: "You do not have access to this resource.",
-  NOT_FOUND: "The requested resource was not found.",
-  AUDIT_CAPACITY_REACHED:
-    "You've reached audit capacity for your account. Delete old audits from your projects to start a new one.",
-  AUDIT_PAGE_LIMIT_EXCEEDED: `Free plan audits are limited to ${FREE_MAX_AUDIT_PAGES} pages. Upgrade to run larger audits.`,
-  AUDIT_ALREADY_RUNNING:
-    "You've reached the limit of audits running at once. Wait for one to finish or delete it before starting another.",
-  VALIDATION_ERROR: "Please check your input and try again.",
-  UNKNOWN_LOCATION:
-    "We couldn't find that city, county, or region. Pick a location from the list, or clear the field to search the whole country.",
-  CRAWL_TARGET_BLOCKED: "This crawl target is blocked by security policy.",
-  BACKLINKS_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
-  AI_SEARCH_BILLING_ISSUE:
-    "The connected DataForSEO account has a billing or balance issue.",
-  AI_VISIBILITY_ERROR:
-    "The AI visibility request could not be completed. Review the tracking settings and try again.",
-  DATAFORSEO_AUTH_FAILED: isEveryAppClientAuthMode()
-    ? "DataForSEO isn't set up on your Every App gateway yet, or rejected the key it holds. An owner or admin sets it with pnpm everyapp secret set DATAFORSEO_API_KEY, or TREG_API_TOKEN to use treg instead."
-    : "DataForSEO rejected the credentials. Check that DATAFORSEO_API_KEY is the base64 of your DataForSEO login:password, and that the DataForSEO account is verified and has API access. If you use TREG_API_TOKEN instead, check the token and its balance at treg.to.",
-  RATE_LIMITED: "Too many requests. Please wait and try again.",
-  UPSTREAM_UNAVAILABLE:
-    "The data provider is temporarily unavailable. Please retry in a moment.",
-  SUBREQUEST_LIMIT:
-    "Cloudflare stopped this at its limit on requests per run. On Workers Paid, redeploy OpenSEO to raise it.",
-  CONFLICT: "This request conflicts with existing data.",
-  INTERNAL_ERROR: UNEXPECTED_ERROR_MESSAGE,
-};
+function resolveStandardErrorCode(code: ErrorCode): string {
+  const everyApp = isEveryAppClientAuthMode();
+  switch (code) {
+    case "UNAUTHENTICATED":
+      return t("error.UNAUTHENTICATED");
+    case "AUTH_CONFIG_MISSING":
+      return everyApp
+        ? t("error.AUTH_CONFIG_MISSING.everyapp")
+        : t("error.AUTH_CONFIG_MISSING.default");
+    case "PAYMENT_REQUIRED":
+      return t("error.PAYMENT_REQUIRED");
+    case "INSUFFICIENT_CREDITS":
+      return t("error.INSUFFICIENT_CREDITS");
+    case "PAYMENT_METHOD_REQUIRED":
+      return t("error.PAYMENT_METHOD_REQUIRED");
+    case "PAYMENT_ACTION_REQUIRED":
+      return t("error.PAYMENT_ACTION_REQUIRED");
+    case "AUDIT_RENDERING_UNAVAILABLE":
+      return everyApp && getLocale() === "en"
+        ? GATEWAY_RENDERING_NOT_SET_UP_MESSAGE
+        : t("error.AUDIT_RENDERING_UNAVAILABLE.default");
+    case "FORBIDDEN":
+      return t("error.FORBIDDEN");
+    case "NOT_FOUND":
+      return t("error.NOT_FOUND");
+    case "AUDIT_CAPACITY_REACHED":
+      return t("error.AUDIT_CAPACITY_REACHED");
+    case "AUDIT_PAGE_LIMIT_EXCEEDED":
+      return t("error.AUDIT_PAGE_LIMIT_EXCEEDED", {
+        limit: FREE_MAX_AUDIT_PAGES,
+      });
+    case "AUDIT_ALREADY_RUNNING":
+      return t("error.AUDIT_ALREADY_RUNNING");
+    case "VALIDATION_ERROR":
+      return t("error.VALIDATION_ERROR");
+    case "UNKNOWN_LOCATION":
+      return t("error.UNKNOWN_LOCATION");
+    case "CRAWL_TARGET_BLOCKED":
+      return t("error.CRAWL_TARGET_BLOCKED");
+    case "BACKLINKS_BILLING_ISSUE":
+    case "AI_SEARCH_BILLING_ISSUE":
+      return t("error.BACKLINKS_BILLING_ISSUE");
+    case "AI_VISIBILITY_ERROR":
+      return t("error.AI_VISIBILITY_ERROR");
+    case "DATAFORSEO_AUTH_FAILED":
+      return everyApp
+        ? t("error.DATAFORSEO_AUTH_FAILED.everyapp")
+        : t("error.DATAFORSEO_AUTH_FAILED.default");
+    case "RATE_LIMITED":
+      return t("error.RATE_LIMITED");
+    case "UPSTREAM_UNAVAILABLE":
+      return t("error.UPSTREAM_UNAVAILABLE");
+    case "SUBREQUEST_LIMIT":
+      return t("error.SUBREQUEST_LIMIT");
+    case "CONFLICT":
+      return t("error.CONFLICT");
+    case "INTERNAL_ERROR":
+      return getUnexpectedErrorMessage();
+  }
+}
 
 export function getStandardErrorMessage(
   error: unknown,
-  fallback: string = STANDARD_MESSAGES.INTERNAL_ERROR,
+  fallback?: string,
 ): string {
-  if (!(error instanceof Error)) return fallback;
-  if (isErrorCode(error.message)) return STANDARD_MESSAGES[error.message];
+  const resolvedFallback = fallback ?? getUnexpectedErrorMessage();
+  if (!(error instanceof Error)) return resolvedFallback;
+  if (isErrorCode(error.message)) {
+    return resolveStandardErrorCode(error.message);
+  }
   if (error.message) return error.message;
-  return fallback;
+  return resolvedFallback;
 }
 
 export function getErrorCode(error: unknown): ErrorCode | null {

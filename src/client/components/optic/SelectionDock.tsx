@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { XIcon } from "@phosphor-icons/react";
+import { t, useLocale } from "@/client/i18n/locale";
 import { fmtInt } from "./format";
 
 /**
@@ -11,7 +12,7 @@ import { fmtInt } from "./format";
 export function SelectionDock({
   count,
   total,
-  noun = { one: "selected", many: "selected" },
+  noun,
   onSelectAll,
   onClear,
   children,
@@ -24,6 +25,11 @@ export function SelectionDock({
   onClear: () => void;
   children: ReactNode;
 }) {
+  useLocale();
+  const resolvedNoun = noun ?? {
+    one: t("selection.selectedDefault"),
+    many: t("selection.selectedDefault"),
+  };
   const selecting = count > 0;
   return (
     <div className="o-dock" data-selecting={selecting ? "" : undefined}>
@@ -36,11 +42,12 @@ export function SelectionDock({
         aria-hidden={selecting ? undefined : true}
       >
         <span className="o-count" aria-live="polite">
-          <b>{fmtInt(count)}</b> {count === 1 ? noun.one : noun.many}
+          <b>{fmtInt(count)}</b>{" "}
+          {count === 1 ? resolvedNoun.one : resolvedNoun.many}
         </span>
         {onSelectAll && count < total ? (
           <button type="button" className="o-link" onClick={onSelectAll}>
-            Select all {fmtInt(total)}
+            {t("selection.selectAllCount", { total: fmtInt(total) })}
           </button>
         ) : null}
         <span className="o-bar-sep" aria-hidden />

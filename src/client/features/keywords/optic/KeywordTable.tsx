@@ -17,6 +17,7 @@ import {
   Spinner,
 } from "@/client/components/optic";
 import { copyLines } from "@/client/components/optic";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 
 const SORT_LABEL: Record<SortField, string> = {
   keyword: "Keyword",
@@ -84,6 +85,8 @@ export function KeywordTable({
 
   const header = (field: SortField, extra = "", help?: string) => {
     const sorted = sortField === field;
+    const labelText = translateSourceCopy(SORT_LABEL[field]);
+    const helpText = help ? translateSourceCopy(help) : undefined;
     return (
       <button
         type="button"
@@ -92,22 +95,24 @@ export function KeywordTable({
           sorted ? (sortDir === "asc" ? "ascending" : "descending") : undefined
         }
         onClick={() => toggleSort(field)}
-        title={help}
+        title={helpText}
       >
         {field === "keyword" ? (
           <>
-            {SORT_LABEL[field]}
+            {labelText}
             <ArrowDownIcon aria-hidden />
           </>
         ) : (
           <>
             <ArrowDownIcon aria-hidden />
-            {SORT_LABEL[field]}
+            {labelText}
           </>
         )}
       </button>
     );
   };
+
+  useLocale();
 
   return (
     <div

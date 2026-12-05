@@ -1,4 +1,5 @@
 import type { KeywordIntent } from "@/types/keywords";
+import { t, useLocale, type MessageId } from "@/client/i18n/locale";
 import { cssVars } from "./format";
 
 /* SEO metric displays shared by every page that shows keywords. */
@@ -10,24 +11,24 @@ export function difficultyBand(value: number | null | undefined): Band | null {
   if (value == null) return null;
   if (value < 30)
     return {
-      label: "Easy",
+      label: t("seo.difficulty.easy"),
       color: "var(--o-kd-1)",
       text: "var(--o-kd-1-text)",
     };
   if (value < 50)
     return {
-      label: "Medium",
+      label: t("seo.difficulty.medium"),
       color: "var(--o-kd-2)",
       text: "var(--o-kd-2-text)",
     };
   if (value < 70)
     return {
-      label: "Hard",
+      label: t("seo.difficulty.hard"),
       color: "var(--o-kd-3)",
       text: "var(--o-kd-3-text)",
     };
   return {
-    label: "Very hard",
+    label: t("seo.difficulty.veryHard"),
     color: "var(--o-kd-4)",
     text: "var(--o-kd-4-text)",
   };
@@ -36,10 +37,18 @@ export function difficultyBand(value: number | null | undefined): Band | null {
 /** Paid-search competition, 0–1. */
 export function competitionLabel(value: number | null | undefined) {
   if (value == null) return null;
-  if (value < 0.34) return "Low";
-  if (value < 0.67) return "Medium";
-  return "High";
+  if (value < 0.34) return t("seo.competition.low");
+  if (value < 0.67) return t("seo.competition.medium");
+  return t("seo.competition.high");
 }
+
+const INTENT_MESSAGE_ID: Record<KeywordIntent, MessageId> = {
+  informational: "seo.intent.informational",
+  commercial: "seo.intent.commercial",
+  transactional: "seo.intent.transactional",
+  navigational: "seo.intent.navigational",
+  unknown: "seo.intent.unknown",
+};
 
 export const INTENT_LABEL: Record<KeywordIntent, string> = {
   informational: "Informational",
@@ -54,19 +63,24 @@ export function intentColor(intent: KeywordIntent) {
 }
 
 export function IntentLabel({ intent }: { intent: KeywordIntent }) {
+  useLocale();
   return (
     <span className="o-intent">
       <i className="o-dot" style={cssVars({ "--c": intentColor(intent) })} />
-      <span className="truncate">{INTENT_LABEL[intent]}</span>
+      <span className="truncate">{t(INTENT_MESSAGE_ID[intent])}</span>
     </span>
   );
 }
 
 export function Difficulty({ value }: { value: number | null }) {
+  useLocale();
   const band = difficultyBand(value);
   if (value == null || !band) return <span className="o-nil">–</span>;
   return (
-    <span className="o-kd" title={`${band.label} to rank`}>
+    <span
+      className="o-kd"
+      title={t("seo.difficulty.toRank", { band: band.label })}
+    >
       <span className="o-mini" aria-hidden>
         <i
           style={{ width: `${Math.max(4, value)}%`, background: band.color }}

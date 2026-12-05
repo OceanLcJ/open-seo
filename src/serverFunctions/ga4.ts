@@ -7,6 +7,7 @@ import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4Org
 import { Ga4Service } from "@/server/features/ga4/services/Ga4Service";
 import { AppError } from "@/server/lib/errors";
 import { Ga4ReportError } from "@/server/lib/ga4Errors";
+import { hasGscServiceAccount } from "@/server/lib/gscServiceAccount";
 import { hasGoogleOAuthConfig } from "@/server/features/google/oauth-config";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleConnectUrl } from "@/server/features/google/gatewayGoogle";
@@ -36,12 +37,14 @@ export const getGa4Connection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
-    const [connection, currentUserHasGrant, googleOAuthConfigured] =
+    const [connection, currentUserHasGrant, oauthReady, serviceAccountReady] =
       await Promise.all([
         Ga4Service.getConnection(context.projectId),
         Ga4Service.userHasGrant(context.userId),
         hasGoogleOAuthConfig(),
+        hasGscServiceAccount(),
       ]);
+    const googleOAuthConfigured = oauthReady || serviceAccountReady;
     return {
       connected: Boolean(connection),
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),

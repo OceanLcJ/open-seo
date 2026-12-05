@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { WarningIcon, LinkIcon } from "@phosphor-icons/react";
 import { fmtInt } from "@/client/components/optic";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { dataforseoHelpLinkOptions } from "@/client/navigation/items";
 import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
 import { getDashboardLinkActivity } from "@/serverFunctions/dashboard";
 import {
@@ -33,7 +34,9 @@ export function DashboardLinkActivity({
     retry: false,
   });
   const data = query.data;
-  const outOfCredits = getErrorCode(query.error) === "INSUFFICIENT_CREDITS";
+  const errorCode = getErrorCode(query.error);
+  const outOfCredits = errorCode === "INSUFFICIENT_CREDITS";
+  const missingProviderKey = errorCode === "DATAFORSEO_AUTH_FAILED";
 
   return (
     <DashPanel
@@ -61,7 +64,26 @@ export function DashboardLinkActivity({
       }
     >
       {query.isError ? (
-        outOfCredits ? (
+        missingProviderKey ? (
+          <div className="o-msg o-compact o-dash-fill">
+            <span className="o-ic">
+              <LinkIcon aria-hidden />
+            </span>
+            <h3>按需开启外链监控</h3>
+            <p>
+              查词与站点审计已免费启用。如需追踪每周新增与流失外链，配置
+              TREG_API_TOKEN 或 DATAFORSEO_API_KEY 后即可开启。
+            </p>
+            <div className="o-actions">
+              <Link
+                {...dataforseoHelpLinkOptions}
+                className="o-btn o-btn-secondary o-sm"
+              >
+                Open setup guide
+              </Link>
+            </div>
+          </div>
+        ) : outOfCredits ? (
           <div className="o-msg o-compact o-dash-fill" role="alert">
             <span className="o-ic o-warn">
               <WarningIcon aria-hidden />

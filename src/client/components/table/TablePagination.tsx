@@ -1,6 +1,7 @@
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/client/components/ui/button";
+import { t, useLocale } from "@/client/i18n/locale";
 import {
   Select,
   SelectContent,
@@ -53,6 +54,7 @@ export function TablePagination<TSize extends number>({
   onPageSizeChange,
   renderPageButton = PageButton,
 }: Props<TSize>) {
+  useLocale();
   const totalPages =
     pageRange?.pageCount ??
     (totalCount != null ? Math.max(1, Math.ceil(totalCount / pageSize)) : null);
@@ -108,8 +110,14 @@ export function TablePagination<TSize extends number>({
 
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-            Page {currentPage.toLocaleString()}
-            {totalPages != null ? ` of ${totalPages.toLocaleString()}` : ""}
+            {totalPages != null
+              ? t("table.pageOf", {
+                  page: currentPage.toLocaleString(),
+                  total: totalPages.toLocaleString(),
+                })
+              : t("table.pageOnly", {
+                  page: currentPage.toLocaleString(),
+                })}
           </span>
           <div className="flex items-center gap-1">
             {renderPageButton({
@@ -171,12 +179,19 @@ function formatRange(
   totalCount: number | null,
   pageRange: Props<number>["pageRange"],
 ) {
-  if (totalCount === 0) return "0";
+  if (totalCount === 0) return t("table.zeroRows");
   const start = pageRange?.start ?? (page - 1) * pageSize + 1;
   const pageEnd = pageRange?.end ?? start + pageSize - 1;
   if (totalCount == null) {
-    return `${start.toLocaleString()}–${pageEnd.toLocaleString()}`;
+    return t("table.rangeOnly", {
+      start: start.toLocaleString(),
+      end: pageEnd.toLocaleString(),
+    });
   }
   const end = Math.min(totalCount, pageEnd);
-  return `${start.toLocaleString()}–${end.toLocaleString()} of ${totalCount.toLocaleString()}`;
+  return t("table.rangeOfTotal", {
+    start: start.toLocaleString(),
+    end: end.toLocaleString(),
+    total: totalCount.toLocaleString(),
+  });
 }

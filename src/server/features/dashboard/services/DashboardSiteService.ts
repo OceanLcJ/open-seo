@@ -6,6 +6,8 @@ import {
   createDataforseoClient,
   normalizeBacklinksTarget,
 } from "@/server/lib/dataforseo";
+import { AppError } from "@/server/lib/errors";
+import { hasDataforseoAccess } from "@/server/lib/provider-access";
 import { mapBacklinksRows } from "@/server/features/backlinks/services/backlinksRowMappers";
 import {
   referringDomainItemSchema,
@@ -44,6 +46,9 @@ async function getBacklinks(
   input: { domain: string; kind: "new" | "lost" | "all" },
   billingCustomer: BillingCustomerContext,
 ) {
+  if (!(await hasDataforseoAccess())) {
+    throw new AppError("DATAFORSEO_AUTH_FAILED");
+  }
   const result = await DashboardCacheService.readThrough({
     namespace: "dashboard:links:v2",
     organizationId: billingCustomer.organizationId,
@@ -292,6 +297,9 @@ async function getLinkActivity(
   domain: string,
   billingCustomer: BillingCustomerContext,
 ) {
+  if (!(await hasDataforseoAccess())) {
+    throw new AppError("DATAFORSEO_AUTH_FAILED");
+  }
   const target = normalizeBacklinksTarget(domain, {
     scope: "subdomains",
   }).apiTarget;

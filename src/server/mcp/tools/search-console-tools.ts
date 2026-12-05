@@ -15,6 +15,7 @@ import { projectIdSchema } from "@/server/mcp/schemas";
 import { buildConnectGscUrl } from "@/server/mcp/urls";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { hasGoogleOAuthConfig } from "@/server/features/google/oauth-config";
+import { hasGscServiceAccount } from "@/server/lib/gscServiceAccount";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import {
   GSC_DATE_RANGES,
@@ -64,7 +65,9 @@ async function missingSelfHostedGoogleClientResponse(
   context: ProjectAuthContext,
   projectId: string,
 ) {
-  if (await hasGoogleOAuthConfig()) return null;
+  if ((await hasGoogleOAuthConfig()) || (await hasGscServiceAccount())) {
+    return null;
+  }
 
   if ((await getGoogleAccessMode()) === "gateway") {
     return mcpResponse({

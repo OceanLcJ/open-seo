@@ -15,6 +15,7 @@ import * as React from "react";
 import { DefaultCatchBoundary } from "@/client/components/DefaultCatchBoundary";
 import { captureGoogleLinkError } from "@/client/features/integrations/googleLinkError";
 import { ExportToSheetsModal } from "@/client/components/table/ExportToSheetsModal";
+import { localePreferenceInitScript, t, useLocale } from "@/client/i18n/locale";
 import { themePreferenceInitScript } from "@/client/lib/theme";
 import { runtimeAuthModeScript } from "@/lib/auth-mode";
 import { NotFound } from "@/client/components/NotFound";
@@ -104,6 +105,8 @@ export const Route = createRootRoute({
 const ICON_DEFAULTS = { size: 24, weight: "bold" } as const;
 
 function AppLayout() {
+  // 在根路由出口订阅语言状态，确保切换中英文时平滑刷新且不卸载子路由状态
+  useLocale();
   return <Outlet />;
 }
 
@@ -114,6 +117,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
   return (
     <html suppressHydrationWarning translate="no">
       <head>
+        <ScriptOnce>{localePreferenceInitScript}</ScriptOnce>
         <ScriptOnce>{themePreferenceInitScript}</ScriptOnce>
         <ScriptOnce>{runtimeAuthModeScript()}</ScriptOnce>
         <ScriptOnce>{zodJitlessScript}</ScriptOnce>
@@ -128,6 +132,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
                 {children}
                 <ExportToSheetsModal />
                 <Toaster
+                  containerAriaLabel={t("toaster.ariaLabel")}
                   position="bottom-right"
                   mobileOffset={{ bottom: 100 }}
                 />

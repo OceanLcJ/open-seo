@@ -10,6 +10,11 @@ import {
   Ga4TokenError,
 } from "@/server/lib/ga4Errors";
 import { GA4_OAUTH_PROVIDER_ID } from "@/shared/ga4";
+import {
+  getGscServiceAccountEmail,
+  mintGa4ServiceAccountToken,
+  SERVICE_ACCOUNT_GSC_ID,
+} from "./gscServiceAccount";
 
 const GA4_ADMIN_API_BASE = "https://analyticsadmin.googleapis.com/v1beta";
 const GA4_ADMIN_ALPHA_API_BASE =
@@ -133,6 +138,16 @@ async function getGa4AccessToken(opts: {
   userId: string;
   ga4AccountId: string;
 }): Promise<string> {
+  if (opts.ga4AccountId === SERVICE_ACCOUNT_GSC_ID) {
+    try {
+      return await mintGa4ServiceAccountToken();
+    } catch (error) {
+      throw new Ga4TokenError(
+        "Could not mint a Google Analytics service account token.",
+        error,
+      );
+    }
+  }
   try {
     return await getGoogleAccessToken({
       providerId: GA4_OAUTH_PROVIDER_ID,
@@ -232,6 +247,9 @@ export function createGa4AdminClient(opts: {
 
   return {
     async getUserInfoEmail(): Promise<string | null> {
+      if (opts.ga4AccountId === SERVICE_ACCOUNT_GSC_ID) {
+        return getGscServiceAccountEmail();
+      }
       const data = z
         .object({ email: z.string().email().optional() })
         .parse(await request(GOOGLE_USERINFO_URL));

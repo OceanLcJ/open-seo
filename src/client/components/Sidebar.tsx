@@ -18,9 +18,14 @@ import { organizationContextQueryOptions } from "@/client/features/team/organiza
 import { switchOrganization } from "@/serverFunctions/organization";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import {
-  connectNavGroup,
+  getConnectNavGroup,
   getProjectNavGroups,
 } from "@/client/navigation/items";
+import {
+  LanguagePreferenceRadio,
+  SidebarLanguageQuickToggle,
+} from "@/client/components/LanguagePreferenceControl";
+import { t, useLocale } from "@/client/i18n/locale";
 import { ProjectSwitcher } from "@/client/features/projects/ProjectSwitcher";
 import {
   SamChatListSkeleton,
@@ -130,6 +135,7 @@ export function Sidebar({
   /** The session is confirmed, so the sidebar's own data can load. */
   ready: boolean;
 }) {
+  useLocale();
   // Until a project is known, show the project nav as rows without links, so
   // the sidebar has its full shape from the first paint instead of growing
   // once projects load. The placeholder rows never render these links.
@@ -137,7 +143,7 @@ export function Sidebar({
   const navGroups =
     projectId !== null || navPlaceholder
       ? getProjectNavGroups(projectId ?? "")
-      : [connectNavGroup];
+      : [getConnectNavGroup()];
   const { pathname } = useLocation();
   const { setOpenMobile } = useSidebar();
   // SAM is hidden from navigation: the chat route is only reachable by URL,
@@ -182,7 +188,7 @@ export function Sidebar({
             aria-busy={navPlaceholder || undefined}
           >
             {navGroups.map((group) => (
-              <SidebarGroup key={group.label} className="py-1">
+              <SidebarGroup key={group.id} className="py-1">
                 <SidebarGroupLabel className="h-7 uppercase tracking-wider">
                   {group.label}
                 </SidebarGroupLabel>
@@ -278,6 +284,7 @@ function AccountFooter({ ready }: { ready: boolean }) {
   return (
     <UiSidebarFooter className="gap-0 border-t border-sidebar-border pb-safe">
       <SidebarMenu>
+        <SidebarLanguageQuickToggle className={navButtonClass} />
         <SidebarNavLink
           icon={QuestionIcon}
           label="Help & Community"
@@ -361,6 +368,12 @@ function AccountFooter({ ready }: { ready: boolean }) {
                   <DropdownMenuLabel>Theme</DropdownMenuLabel>
                   <div className="px-1 pb-1">
                     <ThemePreferenceRadio />
+                  </div>
+                </DropdownMenuGroup>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel>{t("lang.label")}</DropdownMenuLabel>
+                  <div className="px-1 pb-1">
+                    <LanguagePreferenceRadio />
                   </div>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />

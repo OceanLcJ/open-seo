@@ -4,6 +4,7 @@ import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
 import { GscService } from "@/server/features/gsc/services/GscService";
 import { hasGoogleOAuthConfig } from "@/server/features/google/oauth-config";
+import { hasGscServiceAccount } from "@/server/lib/gscServiceAccount";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleConnectUrl } from "@/server/features/google/gatewayGoogle";
 import {
@@ -43,12 +44,14 @@ export const getGscConnection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
-    const [connection, currentUserHasGrant, googleOAuthConfigured] =
+    const [connection, currentUserHasGrant, oauthReady, serviceAccountReady] =
       await Promise.all([
         GscService.getConnection(context.projectId),
         GscService.userHasGrant(context.userId),
         hasGoogleOAuthConfig(),
+        hasGscServiceAccount(),
       ]);
+    const googleOAuthConfigured = oauthReady || serviceAccountReady;
     return {
       connected: Boolean(connection),
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),

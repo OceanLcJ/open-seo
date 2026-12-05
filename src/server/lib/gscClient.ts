@@ -2,6 +2,11 @@ import { getGoogleAccessToken } from "@/server/features/google/googleOAuth";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
 import { getGatewayGoogleFetch } from "@/server/features/google/gatewayGoogle";
 import { GSC_OAUTH_PROVIDER_ID } from "@/shared/gsc";
+import {
+  getGscServiceAccountEmail,
+  mintGscServiceAccountToken,
+  SERVICE_ACCOUNT_GSC_ID,
+} from "./gscServiceAccount";
 import { GscApiError, GscTokenError } from "./gscErrors";
 
 export { GscApiError, GscTokenError } from "./gscErrors";
@@ -93,6 +98,10 @@ export function createGscClient(opts: {
   // concurrent requests (inspectUrls fans out) must not race the refresh.
   let tokenPromise: Promise<string> | undefined;
   function getToken(): Promise<string> {
+    if (opts.gscAccountId === SERVICE_ACCOUNT_GSC_ID) {
+      tokenPromise ??= mintGscServiceAccountToken();
+      return tokenPromise;
+    }
     tokenPromise ??= getGoogleAccessToken({
       providerId: GSC_OAUTH_PROVIDER_ID,
       userId: opts.userId,
@@ -173,6 +182,9 @@ export function createGscClient(opts: {
 
   return {
     async getUserInfoEmail(): Promise<string | null> {
+      if (opts.gscAccountId === SERVICE_ACCOUNT_GSC_ID) {
+        return getGscServiceAccountEmail();
+      }
       const data = await request<{ email?: unknown }>(GOOGLE_USERINFO_URL);
       return typeof data.email === "string" ? data.email : null;
     },

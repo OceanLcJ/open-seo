@@ -9,6 +9,7 @@ import {
   ArrowCounterClockwiseIcon,
 } from "@phosphor-icons/react";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { t, translateSourceCopy, useLocale } from "@/client/i18n/locale";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { setDashboardStepDismissed } from "@/serverFunctions/dashboard";
 import type { DashboardActivation } from "@/server/features/dashboard/services/DashboardService";
@@ -29,6 +30,7 @@ export function DashboardOnboarding({
   activation: DashboardActivation;
 }) {
   const queryClient = useQueryClient();
+  useLocale();
   const [selected, setSelected] = useState<DashboardSetupStep | null>(null);
   const dismiss = useMutation({
     mutationFn: ({
@@ -69,7 +71,10 @@ export function DashboardOnboarding({
         </div>
         <div className="o-dash-progress-sum">
           <span className="o-tnum">
-            {completed.length} of {steps.length} done
+            {t("onboarding.progress", {
+              done: completed.length,
+              total: steps.length,
+            })}
           </span>
           <span className="o-dash-pips" aria-hidden>
             {steps.map((step, index) => (
@@ -105,8 +110,8 @@ export function DashboardOnboarding({
                     <Icon aria-hidden />
                   </span>
                   <span className="o-dash-step-text">
-                    <b>{item.label}</b>
-                    <small>{item.detail}</small>
+                    <b>{translateSourceCopy(item.label)}</b>
+                    <small>{translateSourceCopy(item.detail)}</small>
                   </span>
                   <CaretDownIcon className="o-chev" aria-hidden />
                 </Accordion.Trigger>
@@ -128,7 +133,7 @@ export function DashboardOnboarding({
                         dismiss.mutate({ step: item.id, dismissed: true })
                       }
                     >
-                      {item.skipLabel}
+                      {translateSourceCopy(item.skipLabel)}
                     </button>
                   </div>
                 </div>
@@ -143,17 +148,17 @@ export function DashboardOnboarding({
             <Collapsible.Root className="o-dash-disclose">
               <Collapsible.Trigger className="o-dash-disclose-t">
                 <CaretRightIcon className="o-chev" aria-hidden />
-                {deferred.length} saved for later
+                {t("onboarding.savedForLater", { count: deferred.length })}
               </Collapsible.Trigger>
               <Collapsible.Panel>
                 <ul className="o-dash-later">
                   {deferred.map((item) => (
                     <li key={item.id}>
-                      <span>{item.label}</span>
+                      <span>{translateSourceCopy(item.label)}</span>
                       <button
                         type="button"
                         className="o-btn o-btn-quiet o-sm"
-                        aria-label={`Restore ${item.label}`}
+                        aria-label={`Restore ${translateSourceCopy(item.label)}`}
                         disabled={dismiss.isPending}
                         onClick={() =>
                           dismiss.mutate({ step: item.id, dismissed: false })
@@ -172,14 +177,14 @@ export function DashboardOnboarding({
             <Collapsible.Root className="o-dash-disclose">
               <Collapsible.Trigger className="o-dash-disclose-t">
                 <CaretRightIcon className="o-chev" aria-hidden />
-                {completed.length} completed
+                {t("onboarding.completed", { count: completed.length })}
               </Collapsible.Trigger>
               <Collapsible.Panel>
                 <ul className="o-dash-done">
                   {completed.map((item) => (
                     <li key={item.id}>
                       <CheckIcon aria-hidden />
-                      {item.label}
+                      {translateSourceCopy(item.label)}
                     </li>
                   ))}
                 </ul>

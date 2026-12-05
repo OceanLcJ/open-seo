@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import { btnClass, Seg } from "@/client/components/optic";
+import { LanguageSettingsSeg } from "@/client/components/LanguagePreferenceControl";
+import { t, useLocale } from "@/client/i18n/locale";
 import { ApiKeySettings } from "@/client/features/settings/ApiKeySettings";
 import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
@@ -24,6 +26,7 @@ export const Route = createFileRoute("/_app/settings/")({
 });
 
 function PersonalSettings() {
+  useLocale();
   const isHosted = isHostedClientAuthMode();
   // API keys need Better Auth accounts (hosted or the standalone Docker
   // edition); the analytics choices only exist on hosted.
@@ -31,6 +34,9 @@ function PersonalSettings() {
   return (
     <>
       <Section title="Appearance">
+        <Row label={t("lang.label")}>
+          <LanguageSettingsSeg />
+        </Row>
         <Row label="Theme">
           <ThemeSeg />
         </Row>

@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { cn } from "cn";
+import { translateSourceCopy, useLocale } from "@/client/i18n/locale";
 
 export function Spinner({
   size = "sm",
@@ -174,13 +175,14 @@ export function Seg<T extends string | number>({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const lz = useRef<HTMLSpanElement>(null);
-  useLozenge(box, lz, value);
+  const locale = useLocale();
+  useLozenge(box, lz, `${String(value)}:${locale}`);
   const enabled = options.filter((option) => !option.disabled);
   return (
     <div
       ref={box}
       role="radiogroup"
-      aria-label={label}
+      aria-label={translateSourceCopy(label)}
       className={cn("o-seg", size === "sm" && "o-sm", block && "o-block")}
       onKeyDown={(event) => {
         const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
@@ -210,7 +212,9 @@ export function Seg<T extends string | number>({
             disabled={option.disabled}
             onClick={() => onChange(option.value)}
           >
-            {option.label}
+            {typeof option.label === "string"
+              ? translateSourceCopy(option.label)
+              : option.label}
           </button>
         );
       })}

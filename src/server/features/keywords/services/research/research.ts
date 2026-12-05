@@ -12,6 +12,7 @@ import type { KeywordResearchRow } from "@/types/keywords";
 import type { ResolvedResearchKeywordsInput } from "@/types/schemas/keywords";
 import { z } from "zod";
 import { getKeywordDataProvider } from "@/shared/keyword-locations";
+import { shouldUseDirectGoogleAds } from "@/server/lib/googleAdsDirect";
 import {
   hasKeywordWildcard,
   keywordWildcardError,
@@ -319,7 +320,11 @@ export async function research(
   const wildcardError = keywordWildcardError(seedKeyword, input.locationCode);
   if (wildcardError) throw new AppError("VALIDATION_ERROR", wildcardError);
   const wildcard = hasKeywordWildcard(seedKeyword);
-  const provider = getKeywordDataProvider(input.locationCode);
+  const directAds =
+    !wildcard && !input.locationName && (await shouldUseDirectGoogleAds());
+  const provider = directAds
+    ? "google_ads"
+    : getKeywordDataProvider(input.locationCode);
   // Labs source modes, clickstream, and synonym filtering don't exist for
   // Google-Ads-served countries; normalize them so equivalent requests share
   // one cache entry. Local volume replaces the clickstream volume, so a local

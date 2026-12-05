@@ -17,6 +17,10 @@ import {
   type LighthouseStrategy,
 } from "@/server/lib/dataforseoLighthousePayload";
 import type { StoredLighthousePayload } from "@/server/lib/lighthouseStoredPayload";
+import {
+  fetchDirectPageSpeedLighthouse,
+  shouldUseDirectPageSpeed,
+} from "@/server/lib/pagespeedDirect";
 
 const LIGHTHOUSE_PATH = "/v3/on_page/lighthouse/live/json";
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -39,6 +43,10 @@ export async function fetchLighthouseResult(input: {
   url: string;
   strategy: LighthouseStrategy;
 }): Promise<DataforseoApiResponse<StoredLighthousePayload>> {
+  // 省钱模式下优先调用免费的 Google 官方 PageSpeed Insights API（复用同一解析锁防止内存峰值）
+  if (await shouldUseDirectPageSpeed()) {
+    return fetchDirectPageSpeedLighthouse(input, withParseLock);
+  }
   // Billed, non-idempotent POST: a 5xx does not prove the provider skipped
   // the charge, so never replay it. The response is taken un-consumed (unlike
   // dataforseoPost) so the multi-MB body read happens inside the parse lock,
