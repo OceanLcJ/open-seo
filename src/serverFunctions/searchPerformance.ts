@@ -12,12 +12,12 @@ import {
 import {
   buildClickChanges,
   buildDailyTrend,
-  buildStrikingDistanceRows,
   previousClicksLookup,
   previousPeriod,
   sumSearchTotals,
   toDimensionRows,
 } from "@/server/features/gsc/searchPerformanceReport";
+import { loadSearchPerformanceReportCached } from "@/server/features/gsc/searchPerformanceCache";
 import { requireProjectContext } from "@/serverFunctions/middleware";
 import type { GscBrandedClassification } from "@/shared/gsc";
 import {
@@ -28,11 +28,8 @@ import {
   searchPerformanceTableInputSchema,
 } from "@/types/schemas/search-performance";
 
-// query x page fan-out needs more rows to find the 5..20 band.
-const STRIKING_DISTANCE_FETCH_LIMIT = 1000;
 // dimensions:["date"] returns one row per day; the longest range is ~92 days.
 const DAILY_ROW_LIMIT = 200;
-const COUNTRY_ROW_LIMIT = 25;
 // Export pulls the whole dimension in one shot, capped at GSC's per-call max
 // (GSC_MAX_ROW_LIMIT). Large stores get everything up to this ceiling.
 const EXPORT_ROW_LIMIT = 1000;
@@ -112,77 +109,19 @@ export const getSearchPerformanceReport = createServerFn({ method: "POST" })
     const type = data.searchType;
 
     try {
-      const [current, previous, queryPages, countries, brands] =
-        await Promise.all([
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            type,
-            dimensions: ["date"],
-            filters,
-            rowLimit: DAILY_ROW_LIMIT,
-          }),
-          GscService.getPerformance({
-            projectId,
-            startDate: prev.startDate,
-            endDate: prev.endDate,
-            type,
-            dimensions: ["date"],
-            filters,
-            rowLimit: DAILY_ROW_LIMIT,
-          }),
-          // Striking distance needs queries and positions, which only web has.
-          type === "web"
-            ? GscService.getPerformance({
-                projectId,
-                startDate,
-                endDate,
-                type,
-                dimensions: ["query", "page"],
-                filters,
-                rowLimit: STRIKING_DISTANCE_FETCH_LIMIT,
-              })
-            : { rows: [] },
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            type,
-            dimensions: ["country"],
-            filters: buildGscFilters(data, "country"),
-            rowLimit: COUNTRY_ROW_LIMIT,
-          }),
-          // Google classifies web queries only, and not under a query filter.
-          type === "web" && !data.queryFilter
-            ? GscService.getPerformance({
-                projectId,
-                startDate,
-                endDate,
-                type,
-                dimensions: ["brandedClassification"],
-                filters: buildGscFilters(data, "brandedClassification"),
-              })
-            : null,
-        ]);
-
-      return {
-        connected: true as const,
-        range: {
-          startDate,
-          endDate,
-          prevStartDate: prev.startDate,
-          prevEndDate: prev.endDate,
-        },
-        totals: sumSearchTotals(current.rows),
-        prevTotals: sumSearchTotals(previous.rows),
-        trend: buildDailyTrend(current.rows, startDate, endDate),
-        prevTrend: buildDailyTrend(previous.rows, prev.startDate, prev.endDate),
-        strikingDistance: buildStrikingDistanceRows(queryPages.rows),
-        countries: toDimensionRows(countries.rows),
-        // Google returns no rows for properties it doesn't classify by brand.
-        brandClassified: brands ? brands.rows.length > 0 : null,
-      };
+      return await loadSearchPerformanceReportCached({
+        projectId,
+        organizationId: context.organizationId,
+        startDate,
+        endDate,
+        prevStartDate: prev.startDate,
+        prevEndDate: prev.endDate,
+        searchType: type,
+        filters,
+        countryFilters: buildGscFilters(data, "country"),
+        brandFilters: buildGscFilters(data, "brandedClassification"),
+        hasQueryFilter: Boolean(data.queryFilter),
+      });
     } catch (error) {
       if (isExpectedConnectionFailure(error)) {
         return { connected: false as const };
@@ -207,30 +146,31 @@ export const getSearchPerformanceTable = createServerFn({ method: "POST" })
     const prev = previousPeriod(startDate, endDate);
     const filters = buildGscFilters(data);
     const offset = (data.page - 1) * data.pageSize;
-    const dimension = {
-      projectId: context.projectId,
-      type: data.searchType,
-      dimensions: [data.dimension],
-      filters,
-    };
 
     try {
-      const [result, previous] = await Promise.all([
-        GscService.getPerformance({
-          ...dimension,
-          startDate,
-          endDate,
-          // One extra row tells us whether a further page exists.
-          rowLimit: data.pageSize + 1,
-          startRow: offset,
-        }),
-        GscService.getPerformance({
-          ...dimension,
-          startDate: prev.startDate,
-          endDate: prev.endDate,
-          rowLimit: COMPARISON_ROW_LIMIT,
-        }),
-      ]);
+      const [result, previous] = await GscService.getPerformanceBatch(
+        context.projectId,
+        [
+          {
+            type: data.searchType,
+            dimensions: [data.dimension],
+            filters,
+            startDate,
+            endDate,
+            // One extra row tells us whether a further page exists.
+            rowLimit: data.pageSize + 1,
+            startRow: offset,
+          },
+          {
+            type: data.searchType,
+            dimensions: [data.dimension],
+            filters,
+            startDate: prev.startDate,
+            endDate: prev.endDate,
+            rowLimit: COMPARISON_ROW_LIMIT,
+          },
+        ],
+      );
 
       const previousClicks = previousClicksLookup(
         previous.rows,

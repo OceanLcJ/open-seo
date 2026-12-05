@@ -238,6 +238,19 @@ async function disconnect(input: { projectId: string }): Promise<void> {
   await DashboardCacheService.deleteGscCache(input.projectId);
 }
 
+function buildNormalizedRequest(
+  projectId: string,
+  input: Omit<GscPerformanceInput, "projectId">,
+) {
+  const request = buildSearchAnalyticsRequest({ projectId, ...input });
+  // The MCP input schema caps tool responses at 1,000; app consumers may
+  // request Google's full page to compare low-click keywords accurately.
+  if (input.rowLimit !== undefined) {
+    request.rowLimit = Math.max(1, Math.min(25000, input.rowLimit));
+  }
+  return request;
+}
+
 /** Pass-through of GSC `searchAnalytics.query` for a project's connected property. */
 async function getPerformance(
   input: GscPerformanceInput,
@@ -248,12 +261,7 @@ async function getPerformance(
   if (!connection) {
     throw new GscNotConnectedError(input.projectId);
   }
-  const request = buildSearchAnalyticsRequest(input);
-  // The MCP input schema caps tool responses at 1,000; app consumers may
-  // request Google's full page to compare low-click keywords accurately.
-  if (input.rowLimit !== undefined)
-    request.rowLimit = Math.max(1, Math.min(25000, input.rowLimit));
-
+  const request = buildNormalizedRequest(input.projectId, input);
   const client = createGscClient({
     userId: connection.connectedByUserId,
     gscAccountId: connection.gscAccountId ?? undefined,
@@ -265,6 +273,40 @@ async function getPerformance(
     request,
     rows,
   };
+}
+
+/**
+ * 请求级批量 GSC 查询：只查 1 次 D1 连接、只创建 1 个客户端并共享单次 token 签发，
+ * 避免一份报表并发扇出 5 个请求时重复触发 5 次 OAuth token 签发和 D1 读。
+ */
+async function getPerformanceBatch(
+  projectId: string,
+  inputs: Array<Omit<GscPerformanceInput, "projectId">>,
+): Promise<GscPerformanceResult[]> {
+  if (inputs.length === 0) return [];
+  const connection = await GscConnectionRepository.getByProjectId(projectId);
+  if (!connection) {
+    throw new GscNotConnectedError(projectId);
+  }
+  const client = createGscClient({
+    userId: connection.connectedByUserId,
+    gscAccountId: connection.gscAccountId ?? undefined,
+  });
+  return Promise.all(
+    inputs.map(async (input) => {
+      const request = buildNormalizedRequest(projectId, input);
+      const rows = await client.querySearchAnalytics(
+        connection.siteUrl,
+        request,
+      );
+      return {
+        siteUrl: connection.siteUrl,
+        connectedBy: connection.connectedAccountEmail,
+        request,
+        rows,
+      };
+    }),
+  );
 }
 
 type GscUrlInspection = {
@@ -343,5 +385,6 @@ export const GscService = {
   setSite,
   disconnect,
   getPerformance,
+  getPerformanceBatch,
   inspectUrls,
 };

@@ -7,6 +7,7 @@ import { Ga4OrganicOverviewService } from "@/server/features/ga4/services/Ga4Org
 import { Ga4Service } from "@/server/features/ga4/services/Ga4Service";
 import { AppError } from "@/server/lib/errors";
 import { Ga4ReportError } from "@/server/lib/ga4Errors";
+import { readThroughSwr } from "@/server/lib/report-cache";
 import { hasGscServiceAccount } from "@/server/lib/gscServiceAccount";
 import { hasGoogleOAuthConfig } from "@/server/features/google/oauth-config";
 import { getGoogleAccessMode } from "@/server/features/google/googleAccess";
@@ -93,6 +94,22 @@ function fillDailySessions(
   return days;
 }
 
+const GA4_DASHBOARD_SOFT_TTL_MS = 6 * 60 * 60_000;
+
+const ga4TotalsSchema = z.object({
+  sessions: z.number().nullable(),
+  activeUsers: z.number().nullable(),
+  engagementRate: z.number().nullable(),
+  keyEvents: z.number().nullable(),
+});
+
+const ga4DashboardConnectedSchema = z.object({
+  connected: z.literal(true),
+  totals: ga4TotalsSchema,
+  prevTotals: ga4TotalsSchema,
+  trend: z.array(z.object({ date: z.string(), sessions: z.number() })),
+});
+
 /** The dashboard's GA4 card: organic totals vs the previous period plus a
  *  daily sessions trend, over the default (last 28 complete days) range. */
 export const getGa4DashboardReport = createServerFn({ method: "POST" })
@@ -100,24 +117,46 @@ export const getGa4DashboardReport = createServerFn({ method: "POST" })
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
     try {
-      const overview = await Ga4OrganicOverviewService.getOrganicOverview({
-        projectId: context.projectId,
+      const connection = await Ga4Service.getConnection(context.projectId);
+      if (!connection) {
+        return { connected: false as const };
+      }
+      return await readThroughSwr({
+        namespace: `dashboard:ga4:${context.projectId}:overview`,
+        params: {
+          organizationId: context.organizationId,
+          projectId: context.projectId,
+          propertyId: connection.propertyId,
+          accountId: connection.ga4AccountId,
+          updatedAt: connection.updatedAt,
+          timeZone: connection.propertyTimeZone,
+          day: new Date().toISOString().slice(0, 10),
+        },
+        schema: ga4DashboardConnectedSchema,
+        softTtlMs: GA4_DASHBOARD_SOFT_TTL_MS,
+        load: async () => {
+          const overview = await Ga4OrganicOverviewService.getOrganicOverview({
+            projectId: context.projectId,
+          });
+          const totals = (
+            row: Record<string, string | number | null> | null,
+          ) => ({
+            sessions: overviewMetric(row, "sessions"),
+            activeUsers: overviewMetric(row, "activeUsers"),
+            engagementRate: overviewMetric(row, "engagementRate"),
+            keyEvents: overviewMetric(row, "keyEvents"),
+          });
+          return {
+            connected: true as const,
+            totals: totals(overview.current),
+            prevTotals: totals(overview.previous),
+            trend: fillDailySessions(
+              overview.trend,
+              overview.request.resolvedDateRange,
+            ),
+          };
+        },
       });
-      const totals = (row: Record<string, string | number | null> | null) => ({
-        sessions: overviewMetric(row, "sessions"),
-        activeUsers: overviewMetric(row, "activeUsers"),
-        engagementRate: overviewMetric(row, "engagementRate"),
-        keyEvents: overviewMetric(row, "keyEvents"),
-      });
-      return {
-        connected: true as const,
-        totals: totals(overview.current),
-        prevTotals: totals(overview.previous),
-        trend: fillDailySessions(
-          overview.trend,
-          overview.request.resolvedDateRange,
-        ),
-      };
     } catch (error) {
       // Not connected, a dead grant, or a lost/deleted property: the dashboard
       // card falls back to the connect card instead of retrying a report that

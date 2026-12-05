@@ -44,6 +44,7 @@ export function Ga4Card({
     queryKey: ["dashboardGa4Report", projectId],
     queryFn: () => getGa4DashboardReport({ data: { projectId } }),
     enabled: connected,
+    staleTime: 10 * 60_000,
   });
   const report = reportQuery.data;
 

@@ -194,24 +194,25 @@ async function getEmergingQueries(projectId: string, organizationId: string) {
     shouldCache: (value) => value.connected,
     load: async () => {
       try {
-        const [recent, baseline] = await Promise.all([
-          GscService.getPerformance({
-            projectId,
-            startDate,
-            endDate,
-            dimensions: ["query"],
-            rowLimit: 25000,
-            dataState: "final",
-          }),
-          GscService.getPerformance({
-            projectId,
-            startDate: baselineStartDate,
-            endDate: baselineEndDate,
-            dimensions: ["query"],
-            rowLimit: 25000,
-            dataState: "final",
-          }),
-        ]);
+        const [recent, baseline] = await GscService.getPerformanceBatch(
+          projectId,
+          [
+            {
+              startDate,
+              endDate,
+              dimensions: ["query"],
+              rowLimit: 25000,
+              dataState: "final",
+            },
+            {
+              startDate: baselineStartDate,
+              endDate: baselineEndDate,
+              dimensions: ["query"],
+              rowLimit: 25000,
+              dataState: "final",
+            },
+          ],
+        );
         const seen = new Set(baseline.rows.map((row) => row.keys?.[0]));
         const observed = recent.rows
           .filter(

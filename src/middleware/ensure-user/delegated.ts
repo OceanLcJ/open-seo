@@ -98,6 +98,17 @@ export async function resolveSharedWorkspaceContext(
   };
 }
 
+let cachedLocalNoAuthContext: EnsuredUserContext | null = null;
+
 export async function resolveLocalNoAuthContext(): Promise<EnsuredUserContext> {
-  return resolveDelegatedContext(LOCAL_ADMIN_USER_ID, LOCAL_ADMIN_EMAIL);
+  // 本地免登录单人模式初始化完成后，复用静态上下文，避免每个并发请求都对 D1 执行重复 UPSERT 写锁。
+  if (cachedLocalNoAuthContext) {
+    return cachedLocalNoAuthContext;
+  }
+  const resolved = await resolveDelegatedContext(
+    LOCAL_ADMIN_USER_ID,
+    LOCAL_ADMIN_EMAIL,
+  );
+  cachedLocalNoAuthContext = resolved;
+  return resolved;
 }
