@@ -131,15 +131,51 @@ export default defineConfig(
       },
       // celld's no_bundle deployment accepts a single JS module plus sibling
       // WASM files, so the standalone server build inlines its dynamic imports.
-      environments: standalone
-        ? {
-            ssr: {
-              build: {
-                rolldownOptions: { output: { codeSplitting: false } },
+      // 客户端生产包合并高频零碎 chunk（图标与基础框架），大幅减少公网首屏请求数。
+      environments: {
+        client: {
+          build: {
+            rolldownOptions: {
+              output: {
+                codeSplitting: {
+                  minSize: 30_000,
+                  groups: [
+                    {
+                      name: "vendor-react",
+                      test: /node_modules\/(?:react|react-dom|scheduler)\//,
+                      priority: 30,
+                    },
+                    {
+                      name: "vendor-tanstack",
+                      test: /node_modules\/@tanstack\//,
+                      priority: 25,
+                    },
+                    {
+                      name: "vendor-icons",
+                      test: /node_modules\/@phosphor-icons\//,
+                      priority: 20,
+                    },
+                    {
+                      name: "vendor-ui",
+                      test: /node_modules\/(?:@base-ui|sonner|clsx|tailwind-merge)\//,
+                      priority: 15,
+                    },
+                  ],
+                },
               },
             },
-          }
-        : undefined,
+          },
+        },
+        ...(standalone
+          ? {
+              ssr: {
+                build: {
+                  rolldownOptions: { output: { codeSplitting: false } },
+                },
+              },
+            }
+          : {}),
+      },
       plugins: [
         devOutboundProxy(),
         openSeoI18n(),
