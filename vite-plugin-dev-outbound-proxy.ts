@@ -158,12 +158,16 @@ function buildWorkerFetchPatch(bridgeUrl: string, token: string): string {
 }
 
 /**
- * 本地开发期出站代理插件：
- * 当检测到 HTTP_PROXY / HTTPS_PROXY 环境变量时，把 workerd 内的外部 fetch
- * 自动桥接到本机 Node 代理转发器，解决本地 workerd 无法识别系统代理的问题。
- * 生产构建（vite build）完全不启用，零产物侵入。
+ * 本地开发/预览期出站代理插件：
+ * - `vite dev` 下检测到 HTTP_PROXY / HTTPS_PROXY 时自动启动本机回环桥接器；
+ * - `vite build` 仅在显式设置 LOCAL_OUTBOUND_PROXY_URL + LOCAL_OUTBOUND_PROXY_TOKEN
+ *   时注入外部桥接器（用于本机 `vite preview` 常驻加速），默认生产构建零产物侵入。
  */
 export function devOutboundProxy(): Plugin {
+  const externalBridgeUrl = process.env.LOCAL_OUTBOUND_PROXY_URL?.trim() || "";
+  const externalBridgeToken =
+    process.env.LOCAL_OUTBOUND_PROXY_TOKEN?.trim() || "";
+  const hasExternalBridge = Boolean(externalBridgeUrl && externalBridgeToken);
   const hasProxyEnv = Boolean(
     process.env.HTTPS_PROXY ||
     process.env.https_proxy ||
@@ -191,7 +195,7 @@ export function devOutboundProxy(): Plugin {
       isServe = config.command === "serve";
     },
     async configureServer(server) {
-      if (!isServe || !hasProxyEnv) return;
+      if (!isServe || !hasProxyEnv || hasExternalBridge) return;
       const port = await ensureBridge();
       if (port !== null) {
         server.httpServer?.once("close", () => {
@@ -200,11 +204,17 @@ export function devOutboundProxy(): Plugin {
       }
     },
     async transform(code, id) {
-      if (!isServe || !hasProxyEnv) return null;
       const cleanId = id.split("?")[0] ?? id;
       if (!WORKER_ENTRY_SUFFIXES.some((suffix) => cleanId.endsWith(suffix))) {
         return null;
       }
+      if (hasExternalBridge) {
+        return {
+          code: `${buildWorkerFetchPatch(externalBridgeUrl, externalBridgeToken)}\n${code}`,
+          map: null,
+        };
+      }
+      if (!isServe || !hasProxyEnv) return null;
       const port = await ensureBridge();
       if (port === null) return null;
       return {
